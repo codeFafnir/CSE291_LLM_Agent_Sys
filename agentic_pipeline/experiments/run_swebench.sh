@@ -33,8 +33,8 @@ for name in SERVE_RUN_ID CONCURRENCY MAX_MODEL_LEN MAX_NUM_SEQS MAX_BATCHED_TOKE
   COUNT RATE SEED TOOL_TIMEOUT_S; do
   if [[ -z "${!name:-}" ]]; then echo "missing required env var: ${name}" >&2; exit 2; fi
 done
-if ! [[ "${TOOL_TIMEOUT_S}" =~ ^(1[0-5])$ ]]; then
-  echo "TOOL_TIMEOUT_S must be an integer in [10, 15], got ${TOOL_TIMEOUT_S}" >&2; exit 2
+if ! [[ "${TOOL_TIMEOUT_S}" =~ ^[0-9]+$ ]] || (( TOOL_TIMEOUT_S < 10 || TOOL_TIMEOUT_S > 120 )); then
+  echo "TOOL_TIMEOUT_S must be an integer in [10, 120], got ${TOOL_TIMEOUT_S}" >&2; exit 2
 fi
 if [[ ! -f "${INSTANCES_FILE}" ]]; then echo "instances file not found: ${INSTANCES_FILE}" >&2; exit 2; fi
 
@@ -113,7 +113,8 @@ run_step run "${VLLM_PY}" "${REPO_ROOT}/swesmith/run.py" \
   --max-model-len "${MAX_MODEL_LEN}" --tool-timeout-s "${TOOL_TIMEOUT_S}" \
   --agent-config "${REPO_ROOT}/swebench/agent_config.yaml" \
   --agent-entry "${REPO_ROOT}/swesmith/agent_entry.py" \
-  --sweagent-python "${SWEAGENT_PY}" --docker "${DOCKER}"
+  --sweagent-python "${SWEAGENT_PY}" --docker "${DOCKER}" \
+  --python-standalone-dir ""
 
 kill "${COLLECTOR_PID}" "${DMON_PID}" 2>/dev/null || true
 wait "${COLLECTOR_PID}" "${DMON_PID}" 2>/dev/null || true

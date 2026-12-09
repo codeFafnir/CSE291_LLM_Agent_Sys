@@ -234,7 +234,7 @@ def max_overlap(sessions: list[Session]) -> int:
     return peak
 
 
-@pytest.mark.parametrize("value,ok", [(9, False), (10, True), (15, True), (16, False)])
+@pytest.mark.parametrize("value,ok", [(9, False), (10, True), (120, True), (121, False)])
 def test_check_tool_timeout_bounds(value: int, ok: bool) -> None:
     if ok:
         run.check_tool_timeout(value)

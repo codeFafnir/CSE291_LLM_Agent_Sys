@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Runs on the GPU box. Restarts the vLLM tmux session for one policy and waits for /v1/models.
-# Usage: start_serve.sh <run_id> <eviction: lru|agent> <preemption: fcfs|continuum> [continuum_ttl_s]
+# Usage: KV_CACHE_DTYPE=<dtype> start_serve.sh <run_id> <eviction: lru|agent> <preemption: fcfs|continuum> [continuum_ttl_s]
+# run_id must contain kv<dtype>, e.g. serve-...-kvfp8_e4m3.
 set -euo pipefail
 
 if [[ $# -lt 3 || $# -gt 4 ]]; then
@@ -12,6 +13,15 @@ run_id="$1"
 eviction="$2"
 preemption="$3"
 ttl="${4:-}"
+
+if [[ -z "${KV_CACHE_DTYPE:-}" ]]; then
+  echo "missing required env var: KV_CACHE_DTYPE" >&2
+  exit 2
+fi
+if [[ "${run_id}" != *"kv${KV_CACHE_DTYPE}"* ]]; then
+  echo "run_id must contain kv${KV_CACHE_DTYPE}, got ${run_id}" >&2
+  exit 2
+fi
 
 if [[ "${eviction}" != "lru" && "${eviction}" != "agent" ]]; then
   echo "eviction must be lru or agent, got ${eviction}" >&2
@@ -32,6 +42,7 @@ fi
 
 max_num_seqs="${MAX_NUM_SEQS:-8}"
 max_batched_tokens="${MAX_BATCHED_TOKENS:-8192}"
+max_model_len="${MAX_MODEL_LEN:-30000}"
 
 repo_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 serve_log="/data/cse291-results/${run_id}/serve.log"
@@ -42,13 +53,42 @@ ttl_export=""
 if [[ "${preemption}" == "continuum" ]]; then
   ttl_export="export CONTINUUM_TTL_S=$(printf '%q' "${ttl}")"
 fi
+pressure_export=""
+if [[ -n "${PRESSURE_TTL:-}" ]]; then
+  pressure_export="export PRESSURE_TTL=1"
+  if [[ -n "${PRESSURE_TTR_WEIGHTS:-}" ]]; then
+    pressure_export="${pressure_export}
+export PRESSURE_TTR_WEIGHTS=$(printf '%q' "${PRESSURE_TTR_WEIGHTS}")"
+  fi
+fi
+adaptive_export=""
+if [[ -n "${ADAPTIVE_CACHE:-}" ]]; then
+  adaptive_export="export ADAPTIVE_CACHE=1"
+fi
+zipcache_export=""
+if [[ -n "${ZIPCACHE:-}" ]]; then
+  zipcache_export="export ZIPCACHE=1"
+fi
+hf_export=""
+if [[ -n "${HF_OVERRIDES:-}" ]]; then
+  hf_export="export HF_OVERRIDES=$(printf '%q' "${HF_OVERRIDES}")"
+fi
+tool_export=""
+if [[ -n "${TOOL_CALL_PARSER:-}" ]]; then
+  tool_export="export TOOL_CALL_PARSER=$(printf '%q' "${TOOL_CALL_PARSER}")"
+fi
 
 serve_cmd="source /data/envs/vllm/bin/activate
 cd $(printf '%q' "${repo_dir}")
 export HF_HOME=/data/hf HUGGINGFACE_HUB_CACHE=/data/hf/hub TMPDIR=/data/tmp UV_CACHE_DIR=/data/uv-cache PATH=\$HOME/.local/bin:\$PATH
-export RUN_ID=$(printf '%q' "${run_id}") MAX_MODEL_LEN=30000 MAX_NUM_SEQS=$(printf '%q' "${max_num_seqs}") MAX_BATCHED_TOKENS=$(printf '%q' "${max_batched_tokens}")
-export EVICTION_POLICY=${eviction} PREEMPTION_POLICY=${preemption} GPU_MEMORY_UTILIZATION=0.95
+export RUN_ID=$(printf '%q' "${run_id}") MAX_MODEL_LEN=$(printf '%q' "${max_model_len}") MAX_NUM_SEQS=$(printf '%q' "${max_num_seqs}") MAX_BATCHED_TOKENS=$(printf '%q' "${max_batched_tokens}")
+export EVICTION_POLICY=${eviction} PREEMPTION_POLICY=${preemption} GPU_MEMORY_UTILIZATION=0.95 KV_CACHE_DTYPE=$(printf '%q' "${KV_CACHE_DTYPE}")
 ${ttl_export}
+${pressure_export}
+${adaptive_export}
+${zipcache_export}
+${hf_export}
+${tool_export}
 bash bench/serve_vllm.sh"
 
 tmux kill-session -t serve 2>/dev/null || true

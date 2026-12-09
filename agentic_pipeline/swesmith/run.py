@@ -33,14 +33,14 @@ from session_proxy import RequestLog
 from tool_span import ToolSpan
 
 MIN_TOOL_TIMEOUT_S = 10
-MAX_TOOL_TIMEOUT_S = 15
+MAX_TOOL_TIMEOUT_S = 120
 ERROR_EXCERPT_CHARS = 200
 TERM_GRACE_S = 5
 SESSION_LABEL_KEY = "cse291.session"
 INSPECT_FORMAT = "{{.Name}} {{.State.Running}} {{.Created}}"
 CLEANUP_LOG_NAME = "container_cleanup.log"
 UUID_PATTERN = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
-SESSION_WALL_TIMEOUT_S = 1800
+SESSION_WALL_TIMEOUT_S = 900
 PROXY_START_TIMEOUT_S = 30
 HERE = Path(__file__).resolve().parent
 M = TypeVar("M", bound=BaseModel)
