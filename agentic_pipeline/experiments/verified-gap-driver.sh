@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# 25 SWE-bench Verified instances. TTL 2 s. Concurrency 1 and 4 must match pools. Concurrency 8 is one attempt.
+# 25 SWE-bench Verified instances. TTL 2 s. Concurrency 1 and 4 only.
+# Poisson arrivals at 1 session/s, so the waiting line stays occupied.
 set -uo pipefail
 
 REPO=/data/CSE291_LLM_Agent_Sys/agentic_pipeline
@@ -10,7 +11,7 @@ MANIFEST="${RES}/verified-gap-manifest.json"
 LOG="${RES}/verified-gap-driver.log"
 COUNT=25
 SEED=291
-PILOT_RATE="$(${VLLM_PY} -c 'print(f"{1 / 600:.8f}")')"
+ARRIVAL_RATE=1
 export HF_OVERRIDES='{"max_position_embeddings":131072,"rope_parameters":{"rope_type":"yarn","factor":4.0,"original_max_position_embeddings":32768,"rope_theta":1000000}}'
 export TOOL_CALL_PARSER=hermes
 export MAX_MODEL_LEN=30000
@@ -272,74 +273,6 @@ run_matched() {
   finish_cell "${conc}" adaptive "${adapt_pool}" "${rate}"
 }
 
-try_c8() {
-  local rate="$1"
-  local ctrl_pool=""
-  local adapt_pool=""
-  echo "CELL c=8 continuum rate=${rate}"
-  boot_split 8 continuum
-  local boot_status=$?
-  if [[ "${boot_status}" -ne 0 || -z "${BOOT_POOL}" || "${BOOT_POOL}" -lt 30000 ]]; then
-    echo "C8_UNSUPPORTED continuum pool=${BOOT_POOL:-none}"
-    record 8 continuum "c8_unsupported" "${BOOT_POOL:-null}" "" "1" "${rate}"
-    record 8 adaptive "c8_unsupported" "" "" "1" "${rate}"
-    return 0
-  fi
-  ctrl_pool="${BOOT_POOL}"
-  echo "CELL c=8 adaptive rate=${rate}"
-  boot_split 8 adaptive
-  boot_status=$?
-  if [[ "${boot_status}" -ne 0 || -z "${BOOT_POOL}" || "${BOOT_POOL}" -lt 30000 || "${BOOT_POOL}" != "${ctrl_pool}" ]]; then
-    echo "C8_UNSUPPORTED adaptive pool=${BOOT_POOL:-none} continuum=${ctrl_pool}"
-    record 8 continuum "c8_unsupported" "${ctrl_pool}" "" "1" "${rate}"
-    record 8 adaptive "c8_unsupported" "${BOOT_POOL:-null}" "" "1" "${rate}"
-    return 0
-  fi
-  adapt_pool="${BOOT_POOL}"
-  run_agent 8 adaptive "${rate}"
-  finish_cell 8 adaptive "${adapt_pool}" "${rate}"
-  boot_split 8 continuum
-  boot_status=$?
-  if [[ "${boot_status}" -ne 0 || -z "${BOOT_POOL}" || "${BOOT_POOL}" -lt 30000 || "${BOOT_POOL}" != "${adapt_pool}" ]]; then
-    echo "C8_UNSUPPORTED continuum rerun pool=${BOOT_POOL:-none}"
-    record 8 continuum "c8_unsupported" "${BOOT_POOL:-null}" "" "1" "${rate}"
-    mark_mismatch 8
-    "${VLLM_PY}" - << PY
-import json
-from pathlib import Path
-path = Path("${MANIFEST}")
-rows = json.loads(path.read_text())
-for row in rows:
-    if row["concurrency"] == 8 and row["policy"] == "adaptive":
-        row["comparison"] = "c8_unsupported"
-path.write_text(json.dumps(rows, indent=2) + "\n")
-PY
-    return 0
-  fi
-  ctrl_pool="${BOOT_POOL}"
-  run_agent 8 continuum "${rate}"
-  finish_cell 8 continuum "${ctrl_pool}" "${rate}"
-}
-
-rate_for_conc() {
-  local conc="$1"
-  PYTHONPATH="${REPO}/swesmith" "${VLLM_PY}" - << PY
-import json
-import sys
-from pathlib import Path
-from poisson import mean_session_s, rate_for
-manifest = json.loads(Path("${MANIFEST}").read_text())
-run_dir = ""
-for row in manifest:
-    if row["concurrency"] == 1 and row["policy"] == "continuum" and row.get("run_dir"):
-        run_dir = row["run_dir"]
-csv_path = Path(run_dir) / "sessions.csv" if run_dir else Path("")
-if not csv_path.is_file() or csv_path.stat().st_size == 0:
-    sys.exit(1)
-print(f"{rate_for(int('${conc}'), mean_session_s(csv_path)):.8f}")
-PY
-}
-
 poll_loop() {
   while true; do
     sleep 900
@@ -435,20 +368,9 @@ echo "[]" > "${MANIFEST}"
 poll_loop >> "${LOG}" 2>&1 &
 echo $! > /tmp/verified-gap-poll.pid
 
-echo "PILOT_RATE ${PILOT_RATE}"
-run_matched 1 "${PILOT_RATE}"
-RATE4="$(rate_for_conc 4 || true)"
-if [[ -z "${RATE4}" ]]; then
-  echo "PILOT_FAIL no c1 sessions.csv; skip c4 and c8"
-else
-  echo "RATE c=4 ${RATE4}"
-  run_matched 4 "${RATE4}"
-  RATE8="$(rate_for_conc 8 || true)"
-  if [[ -n "${RATE8}" ]]; then
-    echo "RATE c=8 ${RATE8}"
-    try_c8 "${RATE8}"
-  fi
-fi
+echo "RESTART cells=c1,c4 rate=${ARRIVAL_RATE} count=${COUNT}"
+run_matched 1 "${ARRIVAL_RATE}"
+run_matched 4 "${ARRIVAL_RATE}"
 
 kill "$(cat /tmp/verified-gap-poll.pid)" 2>/dev/null || true
 PYTHONPATH="${REPO}/swesmith:${REPO}/experiments" "${VLLM_PY}" "${REPO}/experiments/verified_gap_report.py" || echo "REPORT_FAIL"
