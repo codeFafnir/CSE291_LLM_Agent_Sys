@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="520" viewBox="0 0 920 520">
+  <rect width="920" height="520" fill="#f7f4ef"/>
+  <text x="48" y="42" font-family="Georgia, serif" font-size="22" fill="#1c1915">Prefill p50 when the delay exceeds the TTL</text>
+  <text x="48" y="68" font-family="Georgia, serif" font-size="14" fill="#5c564c">Both policies copied KV to CPU. Seconds. Source: concurrency-ttl.json. c1·2s and c4·2s omitted: pool sizes did not match.</text>
+  <line x1="72" y1="100" x2="860" y2="100" stroke="#e4ddd2"/>
+  <line x1="72" y1="168" x2="860" y2="168" stroke="#e4ddd2"/>
+  <line x1="72" y1="236" x2="860" y2="236" stroke="#e4ddd2"/>
+  <line x1="72" y1="304" x2="860" y2="304" stroke="#e4ddd2"/>
+  <line x1="72" y1="372" x2="860" y2="372" stroke="#1c1915"/>
+  <text x="28" y="104" font-family="Georgia, serif" font-size="12" fill="#5c564c" text-anchor="end">0.8 s</text>
+  <text x="28" y="172" font-family="Georgia, serif" font-size="12" fill="#5c564c" text-anchor="end">0.6 s</text>
+  <text x="28" y="240" font-family="Georgia, serif" font-size="12" fill="#5c564c" text-anchor="end">0.4 s</text>
+  <text x="28" y="308" font-family="Georgia, serif" font-size="12" fill="#5c564c" text-anchor="end">0.2 s</text>
+  <text x="28" y="376" font-family="Georgia, serif" font-size="12" fill="#5c564c" text-anchor="end">0</text>
+  <!-- y scale: 372 is 0, 100 is 0.8, so 340 px per 0.8 s = 425 px per second. bar height = value * 340 -->
+  <!-- c1·3s continuum 0.565 adaptive 0.566 -->
+  <rect x="110" y="180.0" width="28" height="192.0" fill="#1f3a5f"/>
+  <rect x="142" y="179.6" width="28" height="192.4" fill="#c46b2c"/>
+  <text x="140" y="392" font-family="Georgia, serif" font-size="13" fill="#1c1915" text-anchor="middle">c1·3s</text>
+  <!-- c1·4s 0.534 0.539 -->
+  <rect x="214" y="190.4" width="28" height="181.6" fill="#1f3a5f"/>
+  <rect x="246" y="188.7" width="28" height="183.3" fill="#c46b2c"/>
+  <text x="244" y="392" font-family="Georgia, serif" font-size="13" fill="#1c1915" text-anchor="middle">c1·4s</text>
+  <!-- c2·2s 0.678 0.666 -->
+  <rect x="318" y="141.5" width="28" height="230.5" fill="#1f3a5f"/>
+  <rect x="350" y="145.6" width="28" height="226.4" fill="#c46b2c"/>
+  <text x="348" y="392" font-family="Georgia, serif" font-size="13" fill="#1c1915" text-anchor="middle">c2·2s</text>
+  <!-- c2·3s 0.633 0.640 -->
+  <rect x="422" y="156.8" width="28" height="215.2" fill="#1f3a5f"/>
+  <rect x="454" y="154.4" width="28" height="217.6" fill="#c46b2c"/>
+  <text x="452" y="392" font-family="Georgia, serif" font-size="13" fill="#1c1915" text-anchor="middle">c2·3s</text>
+  <!-- c2·4s 0.567 0.546 -->
+  <rect x="526" y="179.2" width="28" height="192.8" fill="#1f3a5f"/>
+  <rect x="558" y="186.4" width="28" height="185.6" fill="#c46b2c"/>
+  <text x="556" y="392" font-family="Georgia, serif" font-size="13" fill="#1c1915" text-anchor="middle">c2·4s</text>
+  <!-- c4·3s 0.608 0.611 -->
+  <rect x="630" y="165.3" width="28" height="206.7" fill="#1f3a5f"/>
+  <rect x="662" y="164.3" width="28" height="207.7" fill="#c46b2c"/>
+  <text x="660" y="392" font-family="Georgia, serif" font-size="13" fill="#1c1915" text-anchor="middle">c4·3s</text>
+  <!-- c4·4s 0.577 0.629 -->
+  <rect x="734" y="175.8" width="28" height="196.2" fill="#1f3a5f"/>
+  <rect x="766" y="158.1" width="28" height="213.9" fill="#c46b2c"/>
+  <text x="764" y="392" font-family="Georgia, serif" font-size="13" fill="#1c1915" text-anchor="middle">c4·4s</text>
+  <rect x="110" y="430" width="16" height="16" fill="#1f3a5f"/>
+  <text x="134" y="443" font-family="Georgia, serif" font-size="14" fill="#1c1915">Continuum, CPU copy</text>
+  <rect x="320" y="430" width="16" height="16" fill="#c46b2c"/>
+  <text x="344" y="443" font-family="Georgia, serif" font-size="14" fill="#1c1915">Adaptive, CPU copy</text>
+  <text x="48" y="486" font-family="Georgia, serif" font-size="13" fill="#5c564c">Values, Continuum then Adaptive: 0.565 / 0.566, 0.534 / 0.539, 0.678 / 0.666, 0.633 / 0.640, 0.567 / 0.546, 0.608 / 0.611, 0.577 / 0.629</text>
+</svg>
