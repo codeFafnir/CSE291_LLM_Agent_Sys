@@ -14,6 +14,7 @@ class ToolSpan(BaseModel):
     t_tool_start: float | None
     t_tool_end: float | None
     execution_time_s: float
+    inserted_gap_s: float | None = None
     timed_out: bool
     step_exit_status: str | None
     observation_chars: int

@@ -127,11 +127,11 @@ def offload_bytes(serve_id: str) -> tuple[int | None, int | None]:
     return store, load
 
 
-def turns_of(run_dir: str) -> list[dict]:
+def turns_of(run_dir: str) -> tuple[list[dict], float | None]:
     proxy = load_rows(Path(run_dir) / "proxy_requests.jsonl")
     proxy = [row for row in proxy if row.get("t_send") is not None and row.get("t_end") is not None]
     if not proxy:
-        return []
+        return [], None
     window = (min(row["t_send"] for row in proxy), max(row["t_end"] for row in proxy))
     spans = spans_in(window)
     turns: list[dict] = []
@@ -153,7 +153,7 @@ def turns_of(run_dir: str) -> list[dict]:
             "tpot_s": tpot(decode_s, completion if isinstance(completion, int) else None),
             "wall_s": row["t_end"] - row["t_send"],
         })
-    return turns
+    return turns, window[1] - window[0]
 
 
 def prefix_hit(rows: list[dict]) -> float | None:
@@ -179,24 +179,18 @@ def summarize(rows: list[dict], wall: float | None, store: int | None, load: int
     return body
 
 
-def wall_of(rows: list[dict]) -> float | None:
-    if not rows:
-        return None
-    return max(row["wall_s"] for row in rows)
-
-
 def main() -> None:
     manifest = json.loads(MANIFEST.read_text()) if MANIFEST.exists() else []
     cells = []
     pooled: dict[str, list[dict]] = {"continuum": [], "adaptive": []}
     for row in manifest:
         run_dir = row.get("run_dir") or ""
-        turns = turns_of(run_dir) if run_dir else []
+        turns, wall = turns_of(run_dir) if run_dir else ([], None)
         store, load = offload_bytes(row["serve_id"])
         comparison = row["comparison"]
         if row["policy"] == "continuum" and ((store or 0) or (load or 0)):
             comparison = "failed_continuum_offload"
-        summary = summarize(turns, wall_of(turns), store, load)
+        summary = summarize(turns, wall, store, load)
         cells.append({
             "concurrency": row["concurrency"],
             "policy": row["policy"],

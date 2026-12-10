@@ -35,6 +35,20 @@ def _gap_in(rng: random.Random, low_s: float, high_s: float) -> float:
     return low_s + (high_s - low_s) * (1.0 - rng.random())
 
 
+def gap_at(index: int, seed: int, ttl_s: float, cap_s: float) -> float:
+    """One draw from the TTL split. Pairs stay one under and one over, so a long prefix stays near half."""
+    if index < 0:
+        raise ValueError(f"index must be >= 0, got {index}")
+    if not 0.0 < ttl_s < cap_s:
+        raise ValueError(f"ttl_s must sit strictly between 0 and cap_s, got ttl_s={ttl_s} cap_s={cap_s}")
+    rng = random.Random(seed + (index // 2) * 1_000_003)
+    under = _gap_in(rng, 0.0, ttl_s)
+    over = _gap_in(rng, ttl_s, cap_s)
+    order = [under, over]
+    rng.shuffle(order)
+    return order[index % 2]
+
+
 def sample_tool_gaps_for_ttl(count: int, seed: int, ttl_s: float, cap_s: float) -> list[float]:
     if count < 2:
         raise ValueError(f"count must be >= 2 so both sides of {ttl_s}s exist, got {count}")

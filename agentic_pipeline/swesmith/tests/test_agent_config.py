@@ -16,6 +16,7 @@ from sweagent.tools.tools import ToolConfig, ToolFilterConfig
 from sweagent.types import StepOutput
 from swerex.deployment.docker import DockerDeployment
 
+import agent_entry
 from agent_entry import (
     BUILDER_OLD,
     LIBC6_STEP,
@@ -212,6 +213,25 @@ def test_span_hook_normal_step_uses_measured_duration(tmp_path: Path) -> None:
     span = read_span(out_path)
     assert not span.timed_out and span.executed
     assert span.t_tool_start is not None and span.t_tool_end is not None
+    assert span.execution_time_s == span.t_tool_end - span.t_tool_start
+
+
+def test_span_hook_gap_sleep_stays_out_of_execution_time(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    gap_path = tmp_path / "gaps.json"
+    monkeypatch.setenv("TOOL_GAP_SEED", "291")
+    monkeypatch.setenv("TOOL_GAP_PATH", str(gap_path))
+    slept: list[float] = []
+    monkeypatch.setattr(agent_entry.time, "sleep", lambda seconds: slept.append(seconds))
+    hook, out_path = make_hook(tmp_path)
+    step = StepOutput(action="ls /testbed", observation="a b", execution_time=0.01)
+    hook.on_step_start()
+    hook.on_action_started(step=step)
+    hook.on_action_executed(step=step)
+    hook.on_step_done(step=step, info={})
+    span = read_span(out_path)
+    assert len(slept) == 1
+    assert span.inserted_gap_s == slept[0]
+    assert span.inserted_gap_s is not None and 0.0 < span.inserted_gap_s <= 8.0
     assert span.execution_time_s == span.t_tool_end - span.t_tool_start
 
 
