@@ -35,6 +35,14 @@ def test_roundtrip_stays_inside_quant_error() -> None:
     assert error <= bound
 
 
+def test_constant_row_does_not_raise() -> None:
+    block = torch.ones(1, 1, 16, 128)
+    restored = CODEC.unpack(CODEC.pack(block))
+    assert restored.shape == block.shape
+    bound = float(CODEC.pack(block).step_unimportant.max() * CODEC.pack(block).channel_scale.max())
+    assert (restored - block).abs().max().item() <= bound
+
+
 def test_zero_token_roundtrips() -> None:
     block = torch.randn(1, 1, 16, 128)
     block[:, :, 0, :] = 0

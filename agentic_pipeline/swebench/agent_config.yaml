@@ -84,7 +84,7 @@ agent:
     retry:
       retries: 1
     completion_kwargs:
-      max_tokens: 2048
+      max_tokens: 512
       extra_body:
         chat_template_kwargs:
           enable_thinking: false

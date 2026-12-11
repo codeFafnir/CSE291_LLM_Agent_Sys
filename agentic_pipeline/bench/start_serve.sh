@@ -65,6 +65,10 @@ adaptive_export=""
 if [[ -n "${ADAPTIVE_CACHE:-}" ]]; then
   adaptive_export="export ADAPTIVE_CACHE=1"
 fi
+adaptive2_export=""
+if [[ -n "${ADAPTIVE2:-}" ]]; then
+  adaptive2_export="export ADAPTIVE2=1"
+fi
 zipcache_export=""
 if [[ -n "${ZIPCACHE:-}" ]]; then
   zipcache_export="export ZIPCACHE=1"
@@ -90,6 +94,7 @@ export EVICTION_POLICY=${eviction} PREEMPTION_POLICY=${preemption} GPU_MEMORY_UT
 ${ttl_export}
 ${pressure_export}
 ${adaptive_export}
+${adaptive2_export}
 ${zipcache_export}
 ${hf_export}
 ${tool_export}
