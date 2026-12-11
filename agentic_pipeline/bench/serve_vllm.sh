@@ -102,6 +102,11 @@ trace_args=(--otlp-traces-endpoint http://127.0.0.1:4317)
 # NO_SPECULATOR=1 drops the EAGLE3 head to measure its memory cost.
 spec_args=(--speculative-config '{"method":"eagle3","model":"RedHatAI/Qwen3-14B-speculator.eagle3","num_speculative_tokens":3}')
 if [[ -n "${NO_SPECULATOR:-}" ]]; then spec_args=(); fi
+block_args=()
+if [[ -n "${NUM_GPU_BLOCKS_OVERRIDE:-}" ]]; then
+  block_args=(--num-gpu-blocks-override "${NUM_GPU_BLOCKS_OVERRIDE}")
+  printf 'NUM_GPU_BLOCKS_OVERRIDE=%s\n' "${NUM_GPU_BLOCKS_OVERRIDE}" >> "${RUN_DIR}/serve_config.env"
+fi
 
 vllm serve Qwen/Qwen3-14B-AWQ \
   --host 0.0.0.0 --port 8000 \
@@ -121,6 +126,7 @@ vllm serve Qwen/Qwen3-14B-AWQ \
   "${hf_args[@]}" \
   "${tool_args[@]}" \
   "${spec_args[@]}" \
+  "${block_args[@]}" \
   "${profile_args[@]}" \
   "${trace_args[@]}" \
   2>&1 | tee -a "${SERVE_LOG}"

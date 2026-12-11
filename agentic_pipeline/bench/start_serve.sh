@@ -77,6 +77,10 @@ tool_export=""
 if [[ -n "${TOOL_CALL_PARSER:-}" ]]; then
   tool_export="export TOOL_CALL_PARSER=$(printf '%q' "${TOOL_CALL_PARSER}")"
 fi
+blocks_export=""
+if [[ -n "${NUM_GPU_BLOCKS_OVERRIDE:-}" ]]; then
+  blocks_export="export NUM_GPU_BLOCKS_OVERRIDE=$(printf '%q' "${NUM_GPU_BLOCKS_OVERRIDE}")"
+fi
 
 serve_cmd="source /data/envs/vllm/bin/activate
 cd $(printf '%q' "${repo_dir}")
@@ -89,6 +93,7 @@ ${adaptive_export}
 ${zipcache_export}
 ${hf_export}
 ${tool_export}
+${blocks_export}
 bash bench/serve_vllm.sh"
 
 tmux kill-session -t serve 2>/dev/null || true

@@ -364,13 +364,121 @@ PY
   done
 }
 
-echo "[]" > "${MANIFEST}"
+learn_blocks() {
+  curl -sf http://127.0.0.1:8000/metrics | grep -o 'num_gpu_blocks="[0-9]*"' | head -n 1 | grep -o '[0-9]*' || true
+}
+
+continuum_pool() {
+  local conc="$1"
+  "${VLLM_PY}" - << PY
+import json
+from pathlib import Path
+path = Path("${MANIFEST}")
+if not path.exists():
+    raise SystemExit
+for row in json.loads(path.read_text()):
+    if row["concurrency"] == int("${conc}") and row["policy"] == "continuum" and row["comparison"] == "ran" and row.get("run_dir"):
+        if (Path(row["run_dir"]) / "cell_done.json").exists() and row.get("pool"):
+            print(row["pool"])
+            raise SystemExit
+PY
+}
+
+run_pinned() {
+  local conc="$1"
+  local rate="$2"
+  local blocks=""
+  local ctrl_pool=""
+  unset NUM_GPU_BLOCKS_OVERRIDE
+  echo "CELL c=${conc} continuum rate=${rate}"
+  boot_split "${conc}" continuum
+  local boot_status=$?
+  if [[ "${boot_status}" -ne 0 ]]; then
+    record "${conc}" continuum "dead" "" "" "1" "${rate}"
+    record "${conc}" adaptive "dead" "" "" "1" "${rate}"
+    return 0
+  fi
+  blocks="$(learn_blocks)"
+  if [[ -z "${blocks}" ]]; then
+    echo "NO_BLOCKS c=${conc}"
+    record "${conc}" continuum "dead" "${BOOT_POOL}" "" "1" "${rate}"
+    record "${conc}" adaptive "dead" "" "" "1" "${rate}"
+    return 0
+  fi
+  export NUM_GPU_BLOCKS_OVERRIDE="${blocks}"
+  echo "PIN c=${conc} blocks=${blocks}"
+  boot_split "${conc}" continuum
+  boot_status=$?
+  if [[ "${boot_status}" -ne 0 ]]; then
+    unset NUM_GPU_BLOCKS_OVERRIDE
+    record "${conc}" continuum "dead" "" "" "1" "${rate}"
+    record "${conc}" adaptive "dead" "" "" "1" "${rate}"
+    return 0
+  fi
+  ctrl_pool="${BOOT_POOL}"
+  run_agent "${conc}" continuum "${rate}"
+  finish_cell "${conc}" continuum "${ctrl_pool}" "${rate}"
+  echo "CELL c=${conc} adaptive rate=${rate}"
+  boot_split "${conc}" adaptive
+  boot_status=$?
+  if [[ "${boot_status}" -ne 0 || "${BOOT_POOL}" != "${ctrl_pool}" ]]; then
+    echo "PIN_FAIL c=${conc} ${ctrl_pool} ${BOOT_POOL:-none}"
+    unset NUM_GPU_BLOCKS_OVERRIDE
+    mark_mismatch "${conc}"
+    record "${conc}" adaptive "aborted_pool_mismatch" "${BOOT_POOL:-null}" "" "1" "${rate}"
+    return 0
+  fi
+  run_agent "${conc}" adaptive "${rate}"
+  finish_cell "${conc}" adaptive "${BOOT_POOL}" "${rate}"
+  unset NUM_GPU_BLOCKS_OVERRIDE
+}
+
+resume_adaptive() {
+  local conc="$1"
+  local rate="$2"
+  local pool="$3"
+  local blocks=""
+  blocks="$(learn_blocks)"
+  if [[ -z "${blocks}" ]]; then
+    echo "NO_BLOCKS resume c=${conc}"
+    record "${conc}" adaptive "dead" "" "" "1" "${rate}"
+    return 0
+  fi
+  export NUM_GPU_BLOCKS_OVERRIDE="${blocks}"
+  echo "PIN c=${conc} blocks=${blocks} resume pool=${pool}"
+  boot_split "${conc}" adaptive
+  local boot_status=$?
+  unset NUM_GPU_BLOCKS_OVERRIDE
+  if [[ "${boot_status}" -ne 0 || "${BOOT_POOL}" != "${pool}" ]]; then
+    echo "PIN_FAIL resume c=${conc} want=${pool} got=${BOOT_POOL:-none}"
+    record "${conc}" adaptive "aborted_pool_mismatch" "${BOOT_POOL:-null}" "" "1" "${rate}"
+    return 0
+  fi
+  run_agent "${conc}" adaptive "${rate}"
+  finish_cell "${conc}" adaptive "${BOOT_POOL}" "${rate}"
+}
+
+if [[ ! -s "${MANIFEST}" ]]; then
+  echo "[]" > "${MANIFEST}"
+fi
 poll_loop >> "${LOG}" 2>&1 &
 echo $! > /tmp/verified-gap-poll.pid
 
-echo "RESTART cells=c1,c4 rate=${ARRIVAL_RATE} count=${COUNT}"
-run_matched 1 "${ARRIVAL_RATE}"
-run_matched 4 "${ARRIVAL_RATE}"
+echo "RESTART cells=c1,c4 rate=${ARRIVAL_RATE} count=${COUNT} pin=1"
+POOL1="$(continuum_pool 1 || true)"
+if [[ -n "${POOL1}" ]]; then
+  echo "RESUME c=1 continuum pool=${POOL1}"
+  resume_adaptive 1 "${ARRIVAL_RATE}" "${POOL1}"
+else
+  run_pinned 1 "${ARRIVAL_RATE}"
+fi
+POOL4="$(continuum_pool 4 || true)"
+if [[ -n "${POOL4}" ]]; then
+  echo "RESUME c=4 continuum pool=${POOL4}"
+  resume_adaptive 4 "${ARRIVAL_RATE}" "${POOL4}"
+else
+  run_pinned 4 "${ARRIVAL_RATE}"
+fi
 
 kill "$(cat /tmp/verified-gap-poll.pid)" 2>/dev/null || true
 PYTHONPATH="${REPO}/swesmith:${REPO}/experiments" "${VLLM_PY}" "${REPO}/experiments/verified_gap_report.py" || echo "REPORT_FAIL"
