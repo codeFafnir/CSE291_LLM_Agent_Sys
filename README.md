@@ -52,7 +52,7 @@ Continuum pins a finished turn's KV blocks for a fixed time-to-live, then drops 
 | --- | --- | --- |
 | Keep | The request's blocks fit in the free pool. If they fit, this action always wins. | Pin duration, plus a prefill if the tool outlasts the pin. |
 | Quantize-and-keep | The full pin does not fit and a half-size pin does. | Half the pin duration, the same miss prefill, plus 0.5 s. |
-| Move | The candidate duration is at least a floor that starts at 2 s. | One CPU copy out and a probable copy back. |
+| Move | The candidate duration is at least a floor that starts at 2 s. | One CPU copy out and a copy back. |
 | Evict | Always, once the full pin does not fit. | A full prefill. |
 
 The prefill estimate is prompt length / 2800 tokens per second, until a measured CPU load replaces the copy cost. An expired pin is recorded as a censored gap. If a moved session returns sooner than the copy, the 2 s floor rises so the scheduler stops offloading agents that come back faster than the bus.
