@@ -59,7 +59,15 @@ if [[ -n "${ADAPTIVE_CACHE:-}" && "${PREEMPTION_POLICY}" != "continuum" ]]; then
   echo "ADAPTIVE_CACHE requires PREEMPTION_POLICY=continuum" >&2
   exit 2
 fi
-if [[ -n "${ZIPCACHE:-}" || -n "${ADAPTIVE_CACHE:-}" ]]; then
+if [[ -n "${ADAPTIVE2:-}" && "${PREEMPTION_POLICY}" != "continuum" ]]; then
+  echo "ADAPTIVE2 requires PREEMPTION_POLICY=continuum" >&2
+  exit 2
+fi
+if [[ -n "${ADAPTIVE2:-}" && -n "${ADAPTIVE_CACHE:-}" ]]; then
+  echo "ADAPTIVE2 and ADAPTIVE_CACHE are different policies" >&2
+  exit 2
+fi
+if [[ -z "${ADAPTIVE2:-}" && ( -n "${ZIPCACHE:-}" || -n "${ADAPTIVE_CACHE:-}" ) ]]; then
   if [[ "${PREEMPTION_POLICY}" != "continuum" ]]; then
     echo "ZIPCACHE requires PREEMPTION_POLICY=continuum" >&2
     exit 2
@@ -83,6 +91,25 @@ if [[ -n "${ADAPTIVE_CACHE:-}" ]]; then
   fi
   printf 'ADAPTIVE_CACHE=1\nCPU_BYTES=%s\nKV_CONNECTOR=OffloadingConnector\n' "${cpu_bytes}" >> "${RUN_DIR}/serve_config.env"
   adaptive_args=(--adaptive-cache)
+  kv_args=(--kv-transfer-config "{\"kv_connector\":\"OffloadingConnector\",\"kv_role\":\"kv_both\",\"kv_connector_extra_config\":{\"cpu_bytes_to_use\":${cpu_bytes}}}")
+fi
+if [[ -n "${ADAPTIVE2:-}" ]]; then
+  cpu_bytes=12884901888
+  avail=0
+  for _ in $(seq 1 24); do
+    avail="$(awk '/MemAvailable/ {print $2 * 1024}' /proc/meminfo)"
+    if [[ -n "${avail}" && "${avail}" -ge "${cpu_bytes}" ]]; then
+      break
+    fi
+    sleep 5
+  done
+  if [[ -z "${avail}" || "${avail}" -lt "${cpu_bytes}" ]]; then
+    echo "host MemAvailable ${avail:-0} is below cpu_bytes_to_use ${cpu_bytes}" >&2
+    exit 2
+  fi
+  printf 'ADAPTIVE2=1\nCPU_BYTES=%s\nKV_CONNECTOR=OffloadingConnector\n' "${cpu_bytes}" >> "${RUN_DIR}/serve_config.env"
+  export ADAPTIVE2=1
+  adaptive_args=(--adaptive2)
   kv_args=(--kv-transfer-config "{\"kv_connector\":\"OffloadingConnector\",\"kv_role\":\"kv_both\",\"kv_connector_extra_config\":{\"cpu_bytes_to_use\":${cpu_bytes}}}")
 fi
 

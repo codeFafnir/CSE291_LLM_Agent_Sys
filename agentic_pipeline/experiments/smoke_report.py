@@ -32,7 +32,7 @@ def performance(name: str) -> dict:
     end = max(row["t_end"] for row in proxy) if proxy else 0.0
     wall = end - start
     log = (run / "serve.log").read_text(errors="replace") if (run / "serve.log").exists() else ""
-    actions = {"keep": 0, "quant_keep": 0, "move": 0, "evict": 0}
+    actions = {"keep": 0, "quant_keep": 0, "quant_move": 0, "move": 0, "evict": 0}
     for line in log.splitlines():
         if "cache_action " not in line or " action=" not in line or "fallback=evict" in line:
             continue

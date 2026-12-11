@@ -124,6 +124,7 @@ def actions_of(name: str) -> dict[str, int]:
     counts = {
         "keep": 0,
         "quant_keep": 0,
+        "quant_move": 0,
         "move": 0,
         "evict": 0,
         "fallback_evict": text.count("fallback=evict"),
@@ -135,7 +136,7 @@ def actions_of(name: str) -> dict[str, int]:
     for line in text.splitlines():
         if "cache_action " not in line or "fallback=evict" in line:
             continue
-        for action in ("keep", "quant_keep", "move", "evict"):
+        for action in ("keep", "quant_keep", "quant_move", "move", "evict"):
             if f"action={action}" in line:
                 counts[action] += 1
     return counts

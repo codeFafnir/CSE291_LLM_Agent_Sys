@@ -177,7 +177,7 @@ def actions_of(path: Path, offset: int) -> dict[str, int]:
     marker = "GPU KV cache size: "
     start = text.rfind(marker)
     part = text[start:] if start >= 0 else text
-    counts = {"keep": 0, "move": 0, "evict": 0, "quant_keep": 0}
+    counts = {"keep": 0, "move": 0, "evict": 0, "quant_keep": 0, "quant_move": 0}
     for line in part.splitlines():
         if "cache_action " not in line or "fallback=evict" in line:
             continue

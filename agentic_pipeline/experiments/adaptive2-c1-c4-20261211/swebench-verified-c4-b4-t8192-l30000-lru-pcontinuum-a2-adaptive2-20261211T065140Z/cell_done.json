@@ -1,0 +1,22 @@
+{
+  "run_id": "swebench-verified-c4-b4-t8192-l30000-lru-pcontinuum-a2-adaptive2-20261211T065140Z",
+  "wall_s": 332,
+  "serve_alive": false,
+  "run_exit_status": 0,
+  "containers_removed": 0,
+  "container_cleanup_failures": 0,
+  "kv_pool_gb": 7.11,
+  "status_counts": {
+    "completed": 40,
+    "no_trajectory": 0,
+    "crashed": 0,
+    "wall_timeout": 0
+  },
+  "step_exit_status": {
+    "run": 0,
+    "container_cleanup": 0,
+    "summarize_sla": 0,
+    "run_csv": 0,
+    "report": 0
+  }
+}

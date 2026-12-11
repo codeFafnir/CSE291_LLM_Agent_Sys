@@ -77,9 +77,7 @@ def main() -> None:
         adaptive_actions.append(choice.action)
         if choice.action == "keep" and gap_s <= choice.tau_s:
             free -= mem
-        elif choice.action == "quant_keep" and gap_s <= choice.tau_s:
-            free -= mem / 2.0
-        elif choice.action == "move":
+        elif choice.action == "quant_move":
             adaptive_copy += COPY_S * 2.0
         else:
             adaptive_prefill += prefill_s

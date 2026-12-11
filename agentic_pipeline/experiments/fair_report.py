@@ -117,11 +117,11 @@ def pool_of(name: str) -> int | None:
 def actions_of(name: str) -> dict[str, int]:
     log_path = ROOT / f"serve-smoke-{name}-kvfp8_per_token_head" / "serve.log"
     text = log_path.read_text(errors="replace") if log_path.exists() else ""
-    counts = {"keep": 0, "quant_keep": 0, "move": 0, "evict": 0, "fallback_evict": text.count("fallback=evict"), "cache_load": text.count("cache_load "), "next_turn": text.count("next_turn")}
+    counts = {"keep": 0, "quant_keep": 0, "quant_move": 0, "move": 0, "evict": 0, "fallback_evict": text.count("fallback=evict"), "cache_load": text.count("cache_load "), "next_turn": text.count("next_turn")}
     for line in text.splitlines():
         if "cache_action " not in line or "fallback=evict" in line:
             continue
-        for action in ("keep", "quant_keep", "move", "evict"):
+        for action in ("keep", "quant_keep", "quant_move", "move", "evict"):
             if f"action={action}" in line:
                 counts[action] += 1
     return counts

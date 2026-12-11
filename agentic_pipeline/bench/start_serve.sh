@@ -65,6 +65,10 @@ adaptive_export=""
 if [[ -n "${ADAPTIVE_CACHE:-}" ]]; then
   adaptive_export="export ADAPTIVE_CACHE=1"
 fi
+adaptive2_export=""
+if [[ -n "${ADAPTIVE2:-}" ]]; then
+  adaptive2_export="export ADAPTIVE2=1"
+fi
 zipcache_export=""
 if [[ -n "${ZIPCACHE:-}" ]]; then
   zipcache_export="export ZIPCACHE=1"
@@ -90,6 +94,7 @@ export EVICTION_POLICY=${eviction} PREEMPTION_POLICY=${preemption} GPU_MEMORY_UT
 ${ttl_export}
 ${pressure_export}
 ${adaptive_export}
+${adaptive2_export}
 ${zipcache_export}
 ${hf_export}
 ${tool_export}
@@ -119,7 +124,8 @@ for _ in $(seq 1 90); do
     tail -n 30 "${serve_log}" >&2 || true
     exit 1
   fi
-  if curl -sf localhost:8000/v1/models >/dev/null; then
+  if curl -sf localhost:8000/v1/models >/dev/null \
+    && grep -q "GPU KV cache size:" "${serve_log}"; then
     grep -E "Available KV cache|GPU KV cache size" "${serve_log}" | tail -n 2 || true
     exit 0
   fi
