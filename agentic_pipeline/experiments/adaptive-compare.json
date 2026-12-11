@@ -1,0 +1,30 @@
+{
+  "pool_tokens": 89152,
+  "sessions": 4,
+  "tokens_each": 30000,
+  "gaps": [
+    2.915397578376604,
+    0.5101380514788434,
+    5.303053611267571,
+    1.5774467022710263
+  ],
+  "continuum_pins": 2,
+  "continuum_actions": [
+    "evict",
+    "keep",
+    "evict",
+    "evict"
+  ],
+  "continuum_prefill_s": 32.14285714285714,
+  "adaptive_actions": [
+    "move",
+    "move",
+    "move",
+    "move"
+  ],
+  "adaptive_prefill_s": 0.0,
+  "adaptive_copy_s": 0.4,
+  "adaptive_time_s": 0.4,
+  "beats_continuum": true,
+  "connector_gate": "OffloadingConnectorScheduler.request_finished returns False for an untracked request and does not store blocks. The scheduler logs fallback=evict and frees the GPU pin. Move is scored, not completed on the GPU, until that connector accepts the blocks."
+}

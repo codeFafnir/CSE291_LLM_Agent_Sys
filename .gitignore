@@ -1,5 +1,10 @@
 graphify-out/
 .env
-
+.superpowers/
 __pycache__/
 *.pyc
+HANDOFF_swesmith_experiments.md
+report/
+report.pdf
+report.tex
+tasks/
