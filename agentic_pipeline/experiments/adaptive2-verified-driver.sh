@@ -29,6 +29,13 @@ if [[ ! -f "${INSTANCES}" ]]; then
   exit 2
 fi
 
+# A leftover swe-rex container makes run_swebench.sh exit 5 before any session starts.
+docker ps --format '{{.Names}}' | while read -r name; do
+  if [[ "${name}" == *swe-bench* || "${name}" == *django* || "${name}" == *sphinx* || "${name}" == *sympy* ]]; then
+    docker rm -f "${name}" || true
+  fi
+done
+
 serve_id() {
   echo "serve-a2-c${1}-${2}-kv${KV_CACHE_DTYPE}"
 }
@@ -51,7 +58,20 @@ boot() {
   if [[ "${name}" == "adaptive2" ]]; then
     export ADAPTIVE2=1
   fi
+  local log="${RES}/$(serve_id "${conc}" "${name}")/serve.log"
+  local before=0
+  if [[ -f "${log}" ]]; then
+    before="$(stat -c %Y "${log}")"
+  fi
   bash "${REPO}/bench/start_serve.sh" "$(serve_id "${conc}" "${name}")" lru continuum "${TTL}"
+  local after=0
+  if [[ -f "${log}" ]]; then
+    after="$(stat -c %Y "${log}")"
+  fi
+  if (( after <= before )); then
+    echo "STALE_LOG ${log}" >&2
+    return 1
+  fi
 }
 
 record() {

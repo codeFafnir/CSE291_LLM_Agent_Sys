@@ -124,7 +124,8 @@ for _ in $(seq 1 90); do
     tail -n 30 "${serve_log}" >&2 || true
     exit 1
   fi
-  if curl -sf localhost:8000/v1/models >/dev/null; then
+  if curl -sf localhost:8000/v1/models >/dev/null \
+    && grep -q "GPU KV cache size:" "${serve_log}"; then
     grep -E "Available KV cache|GPU KV cache size" "${serve_log}" | tail -n 2 || true
     exit 0
   fi
