@@ -66,6 +66,18 @@ def test_cheap_copy_does_not_beat_a_fit() -> None:
     assert choice.action == "keep"
 
 
+def test_drop_after_pin_ignores_a_request_already_removed() -> None:
+    requests: dict[str, object] = {}
+    POLICY.drop_request(requests, "chatcmpl-astropy__astropy-14309-t004-8d7a4465")
+    assert requests == {}
+
+
+def test_drop_removes_a_request_still_in_the_active_map() -> None:
+    requests: dict[str, object] = {"rid": object()}
+    POLICY.drop_request(requests, "rid")
+    assert requests == {}
+
+
 def test_release_waits_for_the_store() -> None:
     assert POLICY.release_after_store("pending") is False
     assert POLICY.release_after_store("stored") is True

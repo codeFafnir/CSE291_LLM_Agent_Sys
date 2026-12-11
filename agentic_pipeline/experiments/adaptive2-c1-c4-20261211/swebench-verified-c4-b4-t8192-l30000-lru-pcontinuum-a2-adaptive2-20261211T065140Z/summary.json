@@ -1,0 +1,70 @@
+{
+  "engine": "vllm",
+  "run_id": "swebench-verified-c4-b4-t8192-l30000-lru-pcontinuum-a2-adaptive2-20261211T065140Z",
+  "config": {
+    "RUN_ID": "serve-a2-c4-adaptive2-kvfp8_per_token_head",
+    "MAX_MODEL_LEN": "30000",
+    "MAX_NUM_SEQS": "4",
+    "MAX_BATCHED_TOKENS": "8192",
+    "EVICTION_POLICY": "lru",
+    "PREEMPTION_POLICY": "continuum",
+    "KV_CACHE_DTYPE": "fp8_per_token_head",
+    "CONTINUUM_TTL_S": "2",
+    "HF_OVERRIDES": "{\"max_position_embeddings\":131072,\"rope_parameters\":{\"rope_type\":\"yarn\",\"factor\":4.0,\"original_max_position_embeddings\":32768,\"rope_theta\":1000000}}",
+    "TOOL_CALL_PARSER": "hermes",
+    "ADAPTIVE2": "1",
+    "CPU_BYTES": "12884901888",
+    "KV_CONNECTOR": "OffloadingConnector",
+    "GPU_MEMORY_UTILIZATION": "0.95",
+    "NUM_GPU_BLOCKS_OVERRIDE": "5510",
+    "target": "Qwen/Qwen3-14B-AWQ",
+    "speculator": "RedHatAI/Qwen3-14B-speculator.eagle3",
+    "draft_tokens": "3",
+    "kv_dtype": "float16"
+  },
+  "wall_clock_s": 41.96275782585144,
+  "requests_completed": 1.0,
+  "output_tokens": 172.0,
+  "requests_per_s": 0.023830654890464403,
+  "output_tokens_per_s": 4.098872641159877,
+  "peak_gpu_mib": 21148.875,
+  "ttft_s": {
+    "mean": 10.734127938747406,
+    "p50": 13.333333333333334,
+    "p95": 19.333333333333336,
+    "p99": 19.866666666666667
+  },
+  "tpot_s": {
+    "mean": 0.17977267624422288,
+    "p50": 0.175,
+    "p95": 0.1975,
+    "p99": 0.1995
+  },
+  "e2e_s": {
+    "mean": 15.318472146987915,
+    "p50": 17.5,
+    "p95": 19.75,
+    "p99": 19.95
+  },
+  "spec": {
+    "mean_acceptance_length": 1.1971830985915493,
+    "draft_acceptance_rate": 0.06572769953051644,
+    "accepted_per_position": [
+      0.09154929577464789,
+      0.07042253521126761,
+      0.035211267605633804
+    ]
+  },
+  "prefix_cache_hit_rate": 0.4675324675324675,
+  "preemptions": 0.0,
+  "continuum_pins": 1.0,
+  "continuum_unpins_ttl": 0.0,
+  "continuum_unpins_next_turn": 0.0,
+  "continuum_unpins_pressure": 0.0,
+  "peak_continuum_pinned_blocks": 1.0,
+  "prompt_tokens": {
+    "p99": 1990.0,
+    "max_bucket_upper": 2000.0
+  },
+  "task_score": null
+}
