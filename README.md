@@ -59,6 +59,25 @@ The prefill estimate is prompt length / 2800 tokens per second, until a measured
 
 On the matched replay, quantize-and-keep was never selected. The wins are keep versus move. ZipCache packing (salient channels at 4 bits, the rest at 2 bits) is on for both sides of that grid, so the codec is not the experimental factor.
 
+## Agents, tools, and dataset images
+
+Everything below ran on the same L4 box. The model endpoint is always the local vLLM (or, in the unused SGLang path, port 30000). Two agents call it. The Phase 2 replay calls it with no agent at all.
+
+**Harbor `terminus-2`, version 0.25.0.** This is the Phase 1 agent. `run_baseline.sh` starts it with `harbor run -a terminus-2 -e docker`. The model string is `openai/Qwen/Qwen3-14B-AWQ`. Thinking is off. Summarization is off. Each reply is capped at 2,048 tokens. The only tool the terminal tasks exercise is `bash_command`. A one-line patch in `experiments/patch_harbor_session.py` adds an `X-Session-ID` header on every turn so the scheduler can tell one agent from another. Harbor reaches the server at `http://host.docker.internal:8000/v1`.
+
+**SWE-agent, commit `3ea751c`.** This is the agent for SWE-smith and SWE-bench Verified. `swesmith/agent_entry.py` runs `sweagent run-batch` and writes one tool span per step. The Python env is `/data/envs/sweagent`. Both configs keep the full history, parse a `DISCUSSION` block plus one fenced command, and cap a tool at 10 seconds (`TOOL_TIMEOUT_S`, overridable up to 15). Temperature is 0.7 and `top_p` is 0.8, with thinking off. The tool bundles are `tools/registry`, `tools/edit_anthropic` (`str_replace_editor`), `tools/search`, and `tools/submit`, plus bash. The blocklist is the interactive programs: `vim`, `vi`, `emacs`, `nano`, `gdb`, `less`, `tail -f`, `nohup`, and `python -m venv`. C and C++ use `agentic_pipeline/swesmith/agent_config.yaml`. Python uses `agentic_pipeline/swebench/agent_config.yaml`, which also tells the agent to activate the conda env `testbed` when imports fail. Execution is a swe-rex container named `<sanitized image>-<uuid4>`. The driver removes only containers that match that pattern and were created during the cell.
+
+**No agent on the reported Phase 2 grid.** `concurrency-ttl-driver.sh` replays two recorded LOCA-bench sessions through `swesmith/replay.py` and `swesmith/session_proxy.py`. The prompts are frozen. A 60,000-token contender is a synthetic request, not an agent.
+
+What the box records while any of these run: Prometheus `/metrics` once a second, `nvidia-smi dmon`, OpenTelemetry spans into the collector image `otel/opentelemetry-collector-contrib:0.116.1`, and a torch profile when a Harbor run finishes. Nemotron reward is the task verifier (1 or 0). SWE-smith scoring, only if `SCORE=1`, runs `ctest` for srt and thrift and `./codec_unittest` for openh264. SWE-bench Verified scoring was not part of the tables in the report.
+
+| Dataset | Agent on the L4 | Images pulled or built |
+| --- | --- | --- |
+| Nemotron-Terminal, Phase 1, 20 easy + 10 medium | Harbor `terminus-2` | Base image `ghcr.io/laude-institute/t-bench/ubuntu-24-04:latest`. Each task has its own Dockerfile and is built on the box with `--force-build`. The `docker_image` field inside `task.toml` points at an internal registry and is not pulled. |
+| LOCA-bench 64k replay, Phase 2 grid | None. Recorded turns from `64k-CourseAssistantS2LEnv` (41 turns) and `64k-CanvasArrangeExamS2LEnv` (9 turns) | No dataset image. A live LOCA pass, which the report does not use, runs in the `/data/LOCA-bench` virtualenv against the same server. |
+| SWE-smith C++, three repos | SWE-agent, `swesmith/agent_config.yaml` | `docker pull --platform linux/amd64` of `swebench/swesmith.x86_64.cisco_1776_openh264.cf568c83`, `swebench/swesmith.x86_64.haivision_1776_srt.ce54b5ea`, and `swebench/swesmith.x86_64.apache_1776_thrift.32776c0f`. Repos on disk are `swesmith/cisco__openh264.cf568c83`, `swesmith/Haivision__srt.ce54b5ea`, and `swesmith/apache__thrift.32776c0f`. |
+| SWE-bench Verified slice | SWE-agent, `swebench/agent_config.yaml` | One image per instance: `ghcr.io/epoch-research/swe-bench.eval.x86_64.<instance_id>:latest`, platform `linux/amd64`. Bootstrap checks that the first image checks out its `base_commit` under `/testbed` and that `/opt/miniconda3/envs/testbed/bin/python` runs. The django-only prep path does not rewrite names: it pulls the `image` field already stored on each `django/django` row. |
+
 ## Machine and fixed Phase 1 knobs
 
 Runs used one `g6.2xlarge` in `us-west-2`: 8 vCPUs, 32 GiB host memory, one L4. Weights, datasets, Docker layers, and results sit on the 300 GB volume at `/data`. The instance store is not used.
@@ -304,6 +323,6 @@ tectonic -X compile report.tex --outdir /tmp/cse291-report
 | `missing required env var` | The serve and run scripts do not default the experiment knobs. Export every name the header lists. |
 | Speculator gate exits 3 | The draft head is not loaded, or `NO_SPECULATOR=1` was not set on a server that was started without it. |
 | Server refuses to start, port 8000 still open | `start_serve.sh` will not overlay a live vLLM. Stop the old process first. Two servers on one L4 OOM. |
-| Pool mismatch, adaptive replay skipped | The two boots did not get the same GPU KV token count. That cell is not comparable. The concurrency-TTL driver does this on purpose. |
+| Pool mismatch, adaptive replay skipped | The two boots printed different `GPU KV cache size` lines. The driver skips the cell. The report explains why. Do not average it into a speedup. |
 | `ContextLengthExceededError` on a Harbor task | The agent crossed the context cap with summarization off. Record it. Do not turn summarization on if you want a Phase 1 rerun. |
 | Docker fills the root disk | Point Docker's data root at `/data` before building Nemotron images. |
